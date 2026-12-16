@@ -1,5 +1,15 @@
 # noita-eye-puzzle
 
+> **Solved (December 2026).** The eye messages were broken by Chase Brower
+> ([camelCase12/noita-brief](https://github.com/camelCase12/noita-brief), 13 Dec 2026) and documented with a
+> six-opening derivation by [Amon0x/noita-eyes](https://github.com/Amon0x/noita-eyes). The cipher is an 83-card deck
+> shuffled by the game's Park-Miller generator from seed `234899046`; each character is read as the slot of the
+> card seen, then the last card is moved into that slot and the deck is perfectly interleaved. The plaintext is
+> English: nine numbered question-and-answer lines. `harness/verify_solution.py` is an independent
+> re-implementation that decrypts this repository's transcription to all nine messages exactly
+> (`results/verify_solution.txt`). The analysis below predates the solution and is kept as a record of what
+> statistical fingerprinting could and could not establish.
+
 Statistical fingerprinting of the unsolved Noita eye-glyph cipher. Instead of guessing keys,
 this project enciphers real text with candidate cipher machines and compares the resulting
 statistics with the nine eye messages. It did not solve the puzzle. It did establish several
@@ -46,6 +56,7 @@ gcc -O2 -o sweep sweep.c -lm && ./sweep ../corpus/en.idx ../corpus/en.meta ../co
 python3 sweep_verify.py en nospace 300   # independent re-scoring of the top sweep configs
 python3 perturb.py fi space 60           # match counts after 1/2/4-letter changes vs E1/W1 and E4/E5
 pip install ortools && python3 cpsat_search.py synth fi 40 3 7 1 60 300   # CP-SAT key search, synthetic calibration
+python3 -I verify_solution.py ../data/noita_eye_data_trigrams.csv ../data/solution_messages.txt   # decrypt with the published cipher
 ```
 
 Each script takes a language (`en`, `fi`) and `space` or `nospace` for whether the plaintext

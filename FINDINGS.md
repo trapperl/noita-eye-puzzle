@@ -1,7 +1,7 @@
 # Findings: statistical fingerprinting of the Noita eye-glyph cipher
 
-Status: **unsolved**. This document records what one analysis session (September 2026)
-established, what it ruled out, and what remains. Everything here is reproducible from the
+Status: **solved by others in December 2026** (see section 7). This document records what one
+analysis session (September 2026) established, what it ruled out, and what remained at the time. Everything here is reproducible from the
 scripts in `harness/`; every number below is printed by `harness/structure.py` or is in a
 file under `results/`.
 
@@ -273,3 +273,39 @@ doing if the mechanism is exactly right, which nothing here proves.
    divergence (runs of three, then a miss) is a direct measurement of how many cards one
    letter's move displaces, and any candidate must reproduce the run structure, not just the
    rate.
+
+## 7. Postscript: the solution, and how the fingerprinting held up
+
+The cipher, as published by Amon0x/noita-eyes building on Chase Brower's seed recovery:
+
+- An 83-card deck, initialised by a backwards Fisher-Yates shuffle driven by the Park-Miller
+  generator (multiplier 16807, modulus 2^31 - 1) from seed 234899046, with nearest-integer
+  rounding of the draw. Every message starts from this same deck.
+- The plaintext character is the *slot* of the card seen: slots 1-26 are z..a, 27 period,
+  28 comma, 29 space, 34 question mark, 48-73 A..Z, 74-83 the digits.
+- After each character, the last card is inserted at the selected slot, then the deck is
+  split 41/42 and perfectly interleaved starting with the longer half (slot s goes to 2s mod 83).
+- The messages are English, numbered 1-9 in the order E1 W1 E2 W2 E3 W3 E4 W4 E5.
+
+`harness/verify_solution.py` re-implements this from the description alone and decrypts the
+transcription in `data/` to all nine published messages exactly.
+
+What the fingerprinting got right: a large-state deck machine; identical ciphertext for
+identical plaintext from a common initial state; a per-step update made of one card move plus
+a plaintext-independent permutation (the shape of the second family, section 4); exclusion of
+rotations driven by the plaintext, of small-state polyalphabetics, of affine and digit-wise
+structure, and of a reused keystream. The E1/W1 reading in 4.2 was also right in substance:
+messages 1 and 2 are the same text apart from one word ("gold" against "life"), and the
+differing symbols after it are perturbation.
+
+What it got wrong: the fixed permutation is a perfect interleave, not a rotation, and the
+card move is "last card into the selected slot", not "selected card to a fixed depth"; the
+first symbol is enciphered like any other (the digit's slot is at the end of the deck, so
+moving the last card into it disturbs nothing else, which is why 24 identical symbols could
+follow different first symbols); and the plaintext is English, not Finnish. The slot layout
+is contiguous in a single alphabet with digits at the end, which the layout sweep never
+tried as a hypothesis because the move rule was wrong.
+
+The decisive step was not statistics at all. It was reading the game's code for the random
+generator and shuffle it uses, treating the nine first symbols as the digits 1-9 in known
+slots, and recovering the 31-bit generator state from six of them by lattice reduction.
